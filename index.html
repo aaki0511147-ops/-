@@ -111,7 +111,7 @@ var mode='local',col=null,assets=null,dl=null,LS='recipes_v2',T={},AC=null,drag=
 function pu(p){return /^data:/.test(p)?p:'/_blob/'+p}
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
 function ordOf(r){return r.ord!=null?r.ord:-(r.updated||0)}
-function sortR(){var m={};S.order.forEach(function(id,i){m[id]=i});S.R.sort(function(a,b){var ia=m[a.id],ib=m[b.id];if(ia!==undefined&&ib!==undefined)return ia-ib;if(ia===undefined&&ib===undefined)return(b.updated||0)-(a.updated||0);return ia===undefined?-1:1})}
+function sortR(){var m={};S.order.forEach(function(id,i){m[id]=i});S.R.sort(function(a,b){var ia=m[a.id],ib=m[b.id];if(ia!==undefined&&ib!==undefined)return ia-ib;if(ia===undefined&&ib===undefined)return ordOf(a)-ordOf(b);return ia===undefined?-1:1})}
 function allCats(){var s=DEF.slice();S.cats.concat(S.R.map(function(r){return r.cat})).forEach(function(c){if(c&&s.indexOf(c)<0)s.push(c)});return s}
 function toast(t){var e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(function(){e.classList.remove('on')},2200)}
 function fail(){toast('保存に失敗しました')}
@@ -127,10 +127,12 @@ function norm(r){
 }
 function lsLoad(){try{return JSON.parse(localStorage.getItem(LS)||'{}')}catch(e){return{}}}
 function lsLegacy(){try{return JSON.parse(localStorage.getItem('recipes_v1')||'[]')}catch(e){return[]}}
-function lsSave(){try{localStorage.setItem(LS,JSON.stringify({r:S.R,c:S.cats,s:S.shop,o:S.order,p:S.plan,pd:S.pdays,pc:S.pcats}))}catch(e){toast('保存に失敗しました（容量不足の可能性があります）')}}
+function lsSave(){try{localStorage.setItem(LS,JSON.stringify({r:S.R,c:S.cats,s:S.shop,k:S.cook,o:S.order,p:S.plan,pd:S.pdays,pc:S.pcats}))}catch(e){toast('保存に失敗しました（容量不足の可能性があります）')}}
 function persist(r){var i=S.R.findIndex(function(x){return x.id===r.id});if(i<0)S.R.push(r);else S.R[i]=r;sortR();if(mode==='cloud')col.doc(r.id).set(r).catch(fail);else lsSave()}
 function removeR(id){S.R=S.R.filter(function(x){return x.id!==id});if(mode==='cloud')col.doc(id).delete().catch(fail);else lsSave()}
-function saveSet(){shold=Date.now()+4000;if(mode==='cloud'){pend=true;clearTimeout(sT);sT=setTimeout(function(){col.doc('_settings').set({cats:S.cats,shop:S.shop,order:S.order,plan:S.plan||null,pdays:S.pdays,pcats:S.pcats||null}).then(function(){pend=false}).catch(function(){pend=false;fail()})},300)}else lsSave()}
+function mirrorSave(){try{localStorage.setItem('rcp_lists_v1',JSON.stringify({s:S.shop,k:S.cook||[]}))}catch(e){}}
+function mirrorLoad(){try{return JSON.parse(localStorage.getItem('rcp_lists_v1')||'null')}catch(e){return null}}
+function saveSet(){mirrorSave();shold=Date.now()+4000;if(mode==='cloud'){pend=true;clearTimeout(sT);sT=setTimeout(function(){col.doc('_settings').set({cats:S.cats,shop:S.shop,cook:S.cook||[],order:S.order,plan:S.plan||null,pdays:S.pdays,pcats:S.pcats||null}).then(function(){pend=false}).catch(function(){pend=false;fail()})},300)}else lsSave()}
 var DICT=['にんじん/人参/ニンジン/キャロット','玉ねぎ/たまねぎ/玉葱/タマネギ/オニオン','じゃがいも/ジャガイモ/馬鈴薯/じゃが芋/ポテト','さつまいも/サツマイモ/薩摩芋/さつま芋','里芋/さといも/サトイモ/里いも','大根/だいこん/ダイコン','かぶ/蕪/カブ','ごぼう/牛蒡/ゴボウ','れんこん/蓮根/レンコン','長ねぎ/ねぎ/ネギ/葱/長葱/白ねぎ','小ねぎ/こねぎ/万能ねぎ/青ねぎ','キャベツ/きゃべつ/甘藍','白菜/はくさい/ハクサイ','ほうれん草/ほうれんそう/ホウレンソウ','小松菜/こまつな/コマツナ','チンゲン菜/青梗菜/ちんげんさい/チンゲンサイ','水菜/みずな/ミズナ','春菊/しゅんぎく/シュンギク','ブロッコリー','カリフラワー','トマト/とまと','ミニトマト/プチトマト','きゅうり/キュウリ/胡瓜','なす/ナス/茄子/なすび','ピーマン','パプリカ','かぼちゃ/カボチャ/南瓜','ズッキーニ','オクラ','ししとう/シシトウ/獅子唐','とうもろこし/トウモロコシ/コーン/玉蜀黍','枝豆/えだまめ/エダマメ','さやえんどう/絹さや/きぬさや/サヤエンドウ','いんげん/インゲン/さやいんげん','もやし/モヤシ','にら/ニラ/韮','にんにく/ニンニク/大蒜/ガーリック','しょうが/ショウガ/生姜/ジンジャー','みょうが/ミョウガ/茗荷','大葉/しそ/シソ/紫蘇/おおば','パセリ','セロリ','アスパラガス/アスパラ','しいたけ/シイタケ/椎茸','しめじ/シメジ','えのき/エノキ/えのきたけ/エノキタケ/榎茸','まいたけ/マイタケ/舞茸','エリンギ','マッシュルーム','わかめ/ワカメ/若布','昆布/こんぶ/コンブ','のり/海苔/ノリ/焼きのり','豆腐/とうふ/トウフ','厚揚げ/あつあげ/アツアゲ','油揚げ/あぶらあげ/アブラアゲ/油あげ','納豆/なっとう/ナットウ','こんにゃく/コンニャク/蒟蒻','卵/たまご/タマゴ/玉子','牛乳/ぎゅうにゅう/ミルク','豚肉/ぶたにく/ブタ肉','鶏肉/とりにく/鳥肉/トリ肉','牛肉/ぎゅうにく','ひき肉/挽き肉/挽肉/ひきにく/ミンチ','鶏むね肉/鶏胸肉/とりむね肉/鶏ムネ肉','鶏もも肉/鶏腿肉/とりもも肉/鶏モモ肉','ベーコン','ウインナー/ウィンナー/ソーセージ','ハム','鮭/シャケ/サーモン','さば/サバ/鯖','あじ/アジ/鯵','ぶり/ブリ/鰤','たら/タラ/鱈','えび/エビ/海老','いか/イカ/烏賊','たこ/タコ/蛸','あさり/アサリ/浅蜊','ツナ/ツナ缶','バター','チーズ','砂糖/さとう/サトウ/上白糖','塩/しお/食塩','しょうゆ/醤油/しょう油/ショウユ','みそ/味噌/ミソ','酢/お酢','みりん/味醂/ミリン','酒/料理酒/日本酒','サラダ油/植物油','ごま油/ゴマ油/胡麻油','オリーブオイル/オリーブ油','小麦粉/こむぎこ/薄力粉','片栗粉/かたくりこ','パン粉/ぱんこ','米/こめ/お米/白米','ご飯/ごはん/ゴハン/ライス','パスタ/スパゲッティ/スパゲティ','うどん/ウドン','そば/蕎麦/ソバ','レモン/檸檬','りんご/リンゴ/林檎','バナナ','いちご/イチゴ/苺','みかん/ミカン/蜜柑','ケチャップ/トマトケチャップ','マヨネーズ/マヨ','こしょう/コショウ/胡椒/ペッパー','カレー粉/カレーパウダー','カレールウ/カレールー','コンソメ/顆粒コンソメ/洋風だし','だし/出汁/ダシ/和風だし/だしの素/顆粒だし','鶏ガラスープの素/鶏がらスープの素/鶏ガラスープ/鶏がらスープ','ごま/ゴマ/胡麻','はちみつ/ハチミツ/蜂蜜','わさび/ワサビ/山葵','からし/辛子/カラシ','トマト缶/ホールトマト/トマト水煮','生クリーム/ホイップクリーム','ヨーグルト','アボカド','ゴーヤ/にがうり/苦瓜/ニガウリ','レタス','サニーレタス','ベビーリーフ'];
 function nk(s){s=String(s==null?'':s).normalize('NFKC').toLowerCase().replace(/[\s・()（）]/g,'');return s.replace(/[\u30a1-\u30f6]/g,function(c){return String.fromCharCode(c.charCodeAt(0)-96)})}
 var SYN={},GR=DICT.map(function(g){var a=g.split('/'),c=nk(a[0]);a.forEach(function(v){SYN[nk(v)]=c});return{v:a,k:a.map(nk),c:c}});
@@ -226,6 +228,7 @@ function match(r){
   var keys=r.ings.map(function(i){return[nk(i.n),canon(i.n)]}),lg=nk(r.legacy||'');
   return k.split(/[\s、,，]+/).filter(Boolean).every(function(w){var ws=[nk(w),canon(w)];return keys.some(function(ks){return ks.some(function(x){return ws.some(function(y){return y&&x.indexOf(y)>=0})})})||(lg&&ws.some(function(y){return y&&lg.indexOf(y)>=0}))});
 }
+function shrinkData(d){return new Promise(function(ok,ng){var im=new Image();im.onload=function(){var s=Math.min(1,640/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',.72))};im.onerror=function(){ng(new Error('img'))};im.src=d})}
 function img(r){return r.photo?'<img loading="lazy" src="'+pu(r.photo)+'">':'🍽'}
 function topBar(){
   return'<div class="top" style="gap:8px"><button class="btn sm" data-a="menu">☰</button>'+(S.selOn?'<h1 style="flex:1">'+Object.keys(S.sel).length+'件選択中</h1>':'<div class="qw"><input id="q" type="search" placeholder="'+(S.qm==='n'?'料理名で検索':'食材（複数可）')+'" value="'+esc(S.q)+'"><button class="chip qt" data-qm="'+(S.qm==='n'?'i':'n')+'" aria-label="検索の種類を切り替え">'+(S.qm==='n'?'料理名':'食材')+'</button></div>')+'<div class="gap">'+(typeof rPlan==='function'?'<button class="btn sm" data-a="plan">献立</button>':'')+'<button class="btn sm" data-a="shop">🛒 '+S.shop.length+'</button></div></div>'}
@@ -263,7 +266,7 @@ function setAcc(i){S.acc=i;try{localStorage.setItem('racc',i)}catch(e){}var el=d
 function setThm(n){S.thm=n;try{localStorage.setItem('rthm',n)}catch(e){}document.documentElement.classList.toggle('nb',!!n);if(n&&!document.getElementById('hfont')){var l=document.createElement('link');l.id='hfont';l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Yomogi&display=swap';document.head.appendChild(l)}}
 S.thm=0;try{if(localStorage.getItem('rthm')==='1')setThm(1)}catch(e){}
 S.acc=-1;try{var ai=localStorage.getItem('racc');if(ai!==null&&ACC[+ai])setAcc(+ai)}catch(e){}
-function menuShow(){var e=$('#mn');if(!e){e=document.createElement('div');e.id='mn';document.body.appendChild(e)}e.innerHTML='<button class="mnbg" data-a="mclose"></button><div class="mnp"><div class="mnh">メニュー</div><button class="btn" data-a="exp">バックアップを書き出す</button><button class="btn" data-a="imp">バックアップを読み込む</button><button class="btn" data-a="ro">レシピの並べ替え</button><button class="btn" data-a="log">バージョン情報（Ver.'+VER+'）<small style="display:block;font-size:12px;color:var(--mu)">更新日 '+UPD+'</small></button>'+(mode==='cloud'?'<button class="btn" data-a="lout">ログアウト</button>':'')+'<div class="mnl">デザイン</div><div class="row" style="margin:0;flex-wrap:nowrap"><button class="btn'+(S.thm?'':' p')+'" style="flex:1" data-thm="0">標準</button><button class="btn'+(S.thm?' p':'')+'" style="flex:1" data-thm="1">手帳風</button></div><div class="mnl">アクセントカラー</div><div class="sw">'+ACC.map(function(c,k){return'<button class="swb'+(S.acc===k?' on':'')+'" data-ac="'+k+'" aria-label="色'+(k+1)+'" style="background:'+c+'"></button>'}).join('')+'</div></div>';e.classList.remove('hidden')}
+function menuShow(){var e=$('#mn');if(!e){e=document.createElement('div');e.id='mn';document.body.appendChild(e)}e.innerHTML='<button class="mnbg" data-a="mclose"></button><div class="mnp"><div class="mnh">メニュー</div><button class="btn" data-a="exp">バックアップを書き出す</button><button class="btn" data-a="imp">バックアップを読み込む</button><button class="btn" data-a="ro">レシピの並べ替え</button><button class="btn" data-a="log">バージョン情報（Ver.'+VER+'）<small style="display:block;font-size:12px;color:var(--mu)">更新日 '+(LOGD[VER]||'')+'</small></button>'+(mode==='cloud'?'<button class="btn" data-a="lout">ログアウト</button>':'')+'<div class="mnl">デザイン</div><div class="row" style="margin:0;flex-wrap:nowrap"><button class="btn'+(S.thm?'':' p')+'" style="flex:1" data-thm="0">標準</button><button class="btn'+(S.thm?' p':'')+'" style="flex:1" data-thm="1">手帳風</button></div><div class="mnl">アクセントカラー</div><div class="sw">'+ACC.map(function(c,k){return'<button class="swb'+(S.acc===k?' on':'')+'" data-ac="'+k+'" aria-label="色'+(k+1)+'" style="background:'+c+'"></button>'}).join('')+'</div></div>';e.classList.remove('hidden')}
 function menuHide(){var e=$('#mn');if(e)e.classList.add('hidden')}
 function rGrid(){
   var ap=$('#app'),L=S.ro?S.R:S.R.filter(match);
@@ -351,11 +354,18 @@ function rEdit(hd,ap){
     '<label>メモ</label><textarea id="em">'+esc(d.memo)+'</textarea>'+
     '<div class="row"><button class="btn" data-a="cancel">キャンセル</button><button class="btn p" data-a="save">保存</button></div>';
 }
-function addShop(){var x=document.getElementById('shn'),v=x?x.value.trim():'';if(!v)return;var c=canon(v),it=S.shop.find(function(i){return canon(i.n)===c&&!i.u&&i.a===''});if(it){it.done=false}else S.shop.push({n:v,a:'',u:'',done:false});saveSet();render();var y=document.getElementById('shn');if(y)y.focus()}
-document.addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target.id==='shn'){e.preventDefault();addShop()}});
+function addCook(ids,sv){S.cook=S.cook||[];var n=0;ids.forEach(function(id){var r=S.R.find(function(x){return x.id===id});if(!r)return;var c=S.cook.find(function(x){return x.id===id});if(c){c.done=false;c.sv=sv;c.name=r.name}else S.cook.push({id:id,name:r.name,sv:sv,done:false});n++});if(n)saveSet();return n}
+function addManual(){var x=document.getElementById('shn'),v=x?x.value.trim():'';if(!v)return;var c=canon(v),it=S.shop.find(function(i){return canon(i.n)===c&&!i.u&&i.a===''});if(it){it.done=false}else S.shop.push({n:v,a:'',u:'',done:false});saveSet();render();var y=document.getElementById('shn');if(y)y.focus()}
+document.addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target.id==='shn'){e.preventDefault();addManual()}});
 function rShop(hd,ap){
   hd.innerHTML='<div class="top"><button class="btn sm" data-a="back">← 戻る</button><h1>買い物リスト</h1></div>';
-  ap.innerHTML='<div class="row" style="margin:0 0 10px"><input id="shn" placeholder="自分で追加（例：牛乳）" style="flex:1;min-width:0"><button class="btn p" data-a="sadd">追加</button></div>'+(S.shop.length?S.shop.map(function(it,i){return'<button class="sh'+(it.done?' dn2':'')+'" data-si="'+i+'"><i class="cb">'+(it.done?'✓':'')+'</i><span>'+esc(it.n)+'</span><b>'+esc(sdisp(it))+'</b></button>'}).join('')+'<div class="row"><button class="btn" data-a="sdone">チェック済みを削除</button><button class="btn d" data-a="sall">すべて削除</button></div>':'<div class="empty">買い物リストは空です。<br>レシピを長押しで選ぶか、上の欄から自分で追加できます。</div>');
+  S.cook=S.cook||[];var tab=S.shopTab==='cook'?'cook':'shop';
+  var nS=S.shop.filter(function(i){return!i.done}).length,nC=S.cook.filter(function(i){return!i.done}).length;
+  var tabs='<div class="row" style="margin:0 0 10px"><button class="btn'+(tab==='shop'?' p':'')+'" style="flex:1" data-a="tabshop">🛒 買い物（'+nS+'）</button><button class="btn'+(tab==='cook'?' p':'')+'" style="flex:1" data-a="tabcook">🍳 作るもの（'+nC+'）</button></div>';
+  if(tab==='cook'){
+    ap.innerHTML=tabs+(S.cook.length?S.cook.map(function(c,i){return'<div class="sh'+(c.done?' dn2':'')+'"><i class="cb" data-ck="'+i+'">'+(c.done?'✓':'')+'</i><span data-co="'+i+'">'+esc(c.name)+'</span>'+(c.sv?'<b>'+c.sv+'人前</b>':'')+'</div>'}).join('')+'<div class="row"><button class="btn" data-a="cdone">チェック済みを削除</button><button class="btn d" data-a="call">すべて削除</button></div><div class="note">料理名を押すと、そのレシピが開きます</div>':'<div class="empty">作るものリストは空です。<br>レシピを長押しで選んで「買い物リストへ」を押すと、ここにも入ります。</div>');
+    return}
+  ap.innerHTML=tabs+'<div class="row" style="margin:0 0 10px"><input id="shn" placeholder="自分で追加（例：牛乳）" style="flex:1;min-width:0"><button class="btn p" data-a="sman">追加</button></div>'+(S.shop.length?S.shop.map(function(it,i){return'<button class="sh'+(it.done?' dn2':'')+'" data-si="'+i+'"><i class="cb">'+(it.done?'✓':'')+'</i><span>'+esc(it.n)+'</span><b>'+esc(sdisp(it))+'</b></button>'}).join('')+'<div class="row"><button class="btn" data-a="sdone">チェック済みを削除</button><button class="btn d" data-a="sall">すべて削除</button></div>':'<div class="empty">買い物リストは空です。<br>レシピを長押しで選ぶか、上の欄から自分で追加できます。</div>');
 }
 function collect(){
   var d=S.ed;if(!d||!$('#en'))return;d.name=$('#en').value;d.memo=$('#em').value;
@@ -363,8 +373,8 @@ function collect(){
   d.steps=[].map.call(document.querySelectorAll('.sr'),function(r){return{t:r.querySelector('.st').value,m:parseInt(r.querySelector('.sm').value)||0}});
 }
 function shrink(f){return new Promise(function(ok,ng){var im=new Image(),u=URL.createObjectURL(f);im.onload=function(){var s=Math.min(1,640/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(function(b){b?ok(b):ng()},'image/jpeg',.72)};im.onerror=ng;im.src=u})}
-var UPD='2026/11/15';
-var VER='4.3.0',LOG=[['4.3.0',['詳細画面の料理名の右端に、レシピの登録日を表示','メニューのバージョン情報と更新履歴の画面に、更新日を表示','詳細画面のコピーボタンを、文字から四角が2つ重なったアイコンに変更']],['4.2.0',['買い物リストの一番上に入力欄を追加し、レシピにない買いたいものを自分で書き足せるようにした']],['4.1.0',['メニューにログアウトのボタンを追加（ログイン中のみ表示）']],['4.0.0',['公開版：Googleログインでの同期に対応（スマホとパソコンで同じレシピが見られる）。写真はレシピと一緒にクラウドへ保存。ログインせずに使うと、その端末だけに保存']],['3.8.0',['検索窓を1段目（☰と🛒の間）に移し、料理名／食材の切り替えボタンを検索窓の中に入れて、レシピ一覧の写真が見えるところを広くした']],['3.7.3',['一覧画面の検索を、虫眼鏡のアイコンから、元の横長の検索窓（料理名／食材の切り替えつき）に戻した']],['3.7.2',['手帳風デザインの詳細画面で、材料の点線が材料名の下に出ていたのを修正（材料名と分量の間をつなぐ点線に戻した）']],['3.7.1',['手帳風デザインの一覧で、2列のとき写真が画面からはみ出す不具合と、3列のときレシピ名が見切れる不具合を修正（レシピ名は2行まで表示）']],['3.7.0',['アクセントカラーをパステルカラーの7色に変更','メニューに「デザイン」を追加。「手帳風」を選ぶと、一覧の写真がチェキ風（テープ・画鋲留め）、文字が手書き風、背景が方眼紙になる（標準に戻すこともできる。選んだデザインは端末に記憶）']],['3.6.0',['メニューに「アクセントカラー」を追加。ボタンや選択中の色を、くすんだ7色から選んで変えられる（選んだ色は端末に記憶）']],['3.5.3',['2列と3列の切り替えをアニメーションで滑らかに表示（各レシピが元の位置から新しい位置へ動く）。切り替え前に画面の中央にあったレシピが、切り替え後も画面の中央付近に残るように調整']],['3.5.2',['共有ボタンを「コピー」ボタンに変更（LINEを直接開けないため）。押すと料理名・分量・手順がコピーされ、LINEやメモに貼り付けられる']],['3.5.1',['詳細画面の共有ボタンを「LINE」ボタンに変更。押すとLINEが開き、送る相手を選んで送れる（開けない場合はコピー）']],['3.5.0',['詳細画面のお気に入り（☆）の横に共有ボタンを追加。料理名・分量・作り方をテキストにして、LINEやメモなどに共有できる（共有画面が開けない環境ではコピーして貼り付け）']],['3.4.0',['検索を虫眼鏡ボタンに変更。タップすると横に広がり、料理名／食材の切り替えボタンを表示','上部の段を整理して、レシピ一覧を広く表示','レシピ一覧で2本の指を広げる／狭めると、横2列と横3列を切り替えられるように（選んだ列数は端末に記憶）']],['3.3.1',['詳細画面のお気に入りボタンを「☆／★」だけの表示に変更','一覧画面の上部にあった「マイレシピ」の文字を削除して、表示を広くした','写真が縦長・横長だと余白ができていた不具合を修正（写真の中心を基準に、枠いっぱいにトリミング）']],['3.3.0',['左上にメニュー（☰）を追加し、バックアップの書き出し・読み込み、バージョン情報、レシピの並べ替えをまとめた','「YouTubeの概要欄から取り込む」を「レシピの読み取り」に名称変更','レシピの登録画面で「写真を選ぶ」ボタンをなくし、写真の部分をタップして選ぶように変更','レシピの詳細画面で「編集」と「削除」の位置を左右入れ替え','「レシピの読み取り」ボタンが「バックアップを読み込む」と干渉し、読み込めなくなる不具合を修正']],['3.2.0',['レシピの追加・編集画面に「YouTubeの概要欄から取り込む」を追加。貼り付けた文章から材料・分量・人数・作り方（時間つき）を読み取り、確認して保存できる']],['3.1.0',['献立の買い物リストで、「○回分」の表示をやめ、食材ごとに必要な分量を合計して表示するように改善（大さじ・小さじは換算して合算）']],['3.0.0',['大型アップデート：レシピから、指定した日数分の献立を自動で作る機能を追加（前日までに使った食材をできるだけ翌日以降も使い回します）','各日の「再抽選」で、前後の日と共通の食材が多いレシピから差し替えられます','手元の食材から作れるレシピを探す機能を追加（完全一致／あと何品で作れるかの部分一致。調味料は自動で除外）','献立から買い物リストを作成（食材ごとの使用回数つき。タップで「家にある・買った」の印）','画面の移動を整理し、「戻る」で元いた画面に戻るように改善']],['2.8.0',['タイマーが、一覧など他の画面に移っても動き続けるように修正（画面下に動作中のタイマーを表示し、タップでそのレシピを開けます）','タイマーが0秒になったとき、画面上部の通知バナー・音・バイブでお知らせ（対応している環境ではシステム通知も表示）','タイマーの状態を端末に保存し、アプリを開き直しても引き継ぐように改善','タイマー動作中は画面が自動で消えないように対応']],['2.7.3',['一覧に戻るときにスクロール位置が戻らないバグを修正（ブラウザの自動スクロール復元と競合していた問題）']],['2.7.2',['詳細画面から一覧に戻ったとき、開く前のスクロール位置に戻るように修正']],['2.7.1',['並べ替え画面でスクロールできないバグを修正（カードを長押ししてからドラッグする操作に変更）','買い物リストの「すべて削除」の不具合が解消したことを確認（調査中の表示を削除）']],
+var LOGD={'4.6.1':'2026/12/13','4.0.0':'2026/11/15','4.1.0':'2026/11/15','4.2.0':'2026/11/15','4.3.0':'2026/11/15','4.3.1':'2026/11/22','4.4.0':'2026/11/28','4.5.0':'2026/12/13','4.6.0':'2026/12/13'};
+var VER='4.6.1',LOG=[['4.6.1',['すでに登録されているレシピを編集しても、一覧の一番上に移らず、元の場所に残るように変更']],['4.6.0',['更新履歴の各バージョンの横に更新日を表示','買い物リストと作るものリストの中身が、更新や読み込みの失敗で消えないよう、保存を強化']],['4.5.0',['買い物リストの画面に「作るもの」リストを追加（買い物リストへ追加したレシピが、作るものリストにも入る。買い物リストを消しても残り、作り終わったら自分でチェックする。バックアップにも含める）']],['4.4.0',['バックアップの形をArtifact版と公開版で共通にした（写真もファイルに含めて書き出し、どちらで作ったバックアップでも読み込める）']],['4.3.1',['買い物リストに「レシピを選んで追加」できなくなっていた不具合を修正（自分で入力する項目の追加機能と処理が重なっていた）','更新日の表示が実際の日付とずれていたのを修正']],['4.3.0',['詳細画面の料理名の右端に、レシピの登録日を表示','メニューのバージョン情報と更新履歴の画面に、更新日を表示','詳細画面のコピーボタンを、文字から四角が2つ重なったアイコンに変更']],['4.2.0',['買い物リストの一番上に入力欄を追加し、レシピにない買いたいものを自分で書き足せるようにした']],['4.1.0',['メニューにログアウトのボタンを追加（ログイン中のみ表示）']],['4.0.0',['公開版：Googleログインでの同期に対応（スマホとパソコンで同じレシピが見られる）。写真はレシピと一緒にクラウドへ保存。ログインせずに使うと、その端末だけに保存']],['3.8.0',['検索窓を1段目（☰と🛒の間）に移し、料理名／食材の切り替えボタンを検索窓の中に入れて、レシピ一覧の写真が見えるところを広くした']],['3.7.3',['一覧画面の検索を、虫眼鏡のアイコンから、元の横長の検索窓（料理名／食材の切り替えつき）に戻した']],['3.7.2',['手帳風デザインの詳細画面で、材料の点線が材料名の下に出ていたのを修正（材料名と分量の間をつなぐ点線に戻した）']],['3.7.1',['手帳風デザインの一覧で、2列のとき写真が画面からはみ出す不具合と、3列のときレシピ名が見切れる不具合を修正（レシピ名は2行まで表示）']],['3.7.0',['アクセントカラーをパステルカラーの7色に変更','メニューに「デザイン」を追加。「手帳風」を選ぶと、一覧の写真がチェキ風（テープ・画鋲留め）、文字が手書き風、背景が方眼紙になる（標準に戻すこともできる。選んだデザインは端末に記憶）']],['3.6.0',['メニューに「アクセントカラー」を追加。ボタンや選択中の色を、くすんだ7色から選んで変えられる（選んだ色は端末に記憶）']],['3.5.3',['2列と3列の切り替えをアニメーションで滑らかに表示（各レシピが元の位置から新しい位置へ動く）。切り替え前に画面の中央にあったレシピが、切り替え後も画面の中央付近に残るように調整']],['3.5.2',['共有ボタンを「コピー」ボタンに変更（LINEを直接開けないため）。押すと料理名・分量・手順がコピーされ、LINEやメモに貼り付けられる']],['3.5.1',['詳細画面の共有ボタンを「LINE」ボタンに変更。押すとLINEが開き、送る相手を選んで送れる（開けない場合はコピー）']],['3.5.0',['詳細画面のお気に入り（☆）の横に共有ボタンを追加。料理名・分量・作り方をテキストにして、LINEやメモなどに共有できる（共有画面が開けない環境ではコピーして貼り付け）']],['3.4.0',['検索を虫眼鏡ボタンに変更。タップすると横に広がり、料理名／食材の切り替えボタンを表示','上部の段を整理して、レシピ一覧を広く表示','レシピ一覧で2本の指を広げる／狭めると、横2列と横3列を切り替えられるように（選んだ列数は端末に記憶）']],['3.3.1',['詳細画面のお気に入りボタンを「☆／★」だけの表示に変更','一覧画面の上部にあった「マイレシピ」の文字を削除して、表示を広くした','写真が縦長・横長だと余白ができていた不具合を修正（写真の中心を基準に、枠いっぱいにトリミング）']],['3.3.0',['左上にメニュー（☰）を追加し、バックアップの書き出し・読み込み、バージョン情報、レシピの並べ替えをまとめた','「YouTubeの概要欄から取り込む」を「レシピの読み取り」に名称変更','レシピの登録画面で「写真を選ぶ」ボタンをなくし、写真の部分をタップして選ぶように変更','レシピの詳細画面で「編集」と「削除」の位置を左右入れ替え','「レシピの読み取り」ボタンが「バックアップを読み込む」と干渉し、読み込めなくなる不具合を修正']],['3.2.0',['レシピの追加・編集画面に「YouTubeの概要欄から取り込む」を追加。貼り付けた文章から材料・分量・人数・作り方（時間つき）を読み取り、確認して保存できる']],['3.1.0',['献立の買い物リストで、「○回分」の表示をやめ、食材ごとに必要な分量を合計して表示するように改善（大さじ・小さじは換算して合算）']],['3.0.0',['大型アップデート：レシピから、指定した日数分の献立を自動で作る機能を追加（前日までに使った食材をできるだけ翌日以降も使い回します）','各日の「再抽選」で、前後の日と共通の食材が多いレシピから差し替えられます','手元の食材から作れるレシピを探す機能を追加（完全一致／あと何品で作れるかの部分一致。調味料は自動で除外）','献立から買い物リストを作成（食材ごとの使用回数つき。タップで「家にある・買った」の印）','画面の移動を整理し、「戻る」で元いた画面に戻るように改善']],['2.8.0',['タイマーが、一覧など他の画面に移っても動き続けるように修正（画面下に動作中のタイマーを表示し、タップでそのレシピを開けます）','タイマーが0秒になったとき、画面上部の通知バナー・音・バイブでお知らせ（対応している環境ではシステム通知も表示）','タイマーの状態を端末に保存し、アプリを開き直しても引き継ぐように改善','タイマー動作中は画面が自動で消えないように対応']],['2.7.3',['一覧に戻るときにスクロール位置が戻らないバグを修正（ブラウザの自動スクロール復元と競合していた問題）']],['2.7.2',['詳細画面から一覧に戻ったとき、開く前のスクロール位置に戻るように修正']],['2.7.1',['並べ替え画面でスクロールできないバグを修正（カードを長押ししてからドラッグする操作に変更）','買い物リストの「すべて削除」の不具合が解消したことを確認（調査中の表示を削除）']],
 ['2.7.0',['更新履歴の画面を追加（一覧の一番下のバージョン表示から開けます）']],
 ['2.6.0',['Androidの「戻る」スワイプ（システムの戻る操作）で一つ前の画面に戻れるように対応']],
 ['2.5.0',['レシピ編集で、材料・手順の途中に「＋」で挿入できるように対応']],
@@ -383,9 +393,9 @@ var VER='4.3.0',LOG=[['4.3.0',['詳細画面の料理名の右端に、レシピ
 ];
 function rLog(hd,ap){
   hd.innerHTML='<div class="top"><button class="btn sm" data-a="back">← 戻る</button><h1>更新履歴</h1></div>';
-  ap.innerHTML='<div class="note">現在のバージョン：Ver.'+VER+'（更新日 '+UPD+'）</div><div class="note">番号のルール　Ver.A.B.C　A：大きな変更（作り直し・大型の機能追加）／B：機能の追加や改善／C：バグ修正・小さな修正</div>'+
+  ap.innerHTML='<div class="note">現在のバージョン：Ver.'+VER+'（更新日 '+(LOGD[VER]||'')+'）</div><div class="note">番号のルール　Ver.A.B.C　A：大きな変更（作り直し・大型の機能追加）／B：機能の追加や改善／C：バグ修正・小さな修正</div>'+
     ''+
-    LOG.map(function(e){return'<div style="margin:16px 0 4px;font-weight:700">Ver.'+e[0]+'</div>'+e[1].map(function(t){return'<div class="note" style="margin:2px 0;color:var(--tx)">・'+esc(t)+'</div>'}).join('')}).join('');
+    LOG.map(function(e){return'<div style="margin:16px 0 4px;font-weight:700">Ver.'+e[0]+(LOGD[e[0]]?'　<span style="font-weight:400;font-size:13px;color:var(--mu)">'+LOGD[e[0]]+'</span>':'')+'</div>'+e[1].map(function(t){return'<div class="note" style="margin:2px 0;color:var(--tx)">・'+esc(t)+'</div>'}).join('')}).join('');
 }
 function back(t){var top=S.stk.length?S.stk.pop():null;if(t==='list'&&top)t=top;S.v=t;render();scrollTo(0,YS[t]||0);if(location.hash){try{history.back()}catch(e){}}}
 /* plan */
@@ -473,6 +483,8 @@ document.addEventListener('click',onClick=function(e){if(e.type==='click'&&Date.
   var dq=e.target.closest('[data-dl]');if(dq){var ok=dq.dataset.dl==='1',v=$('#din').value,f=dcb;dcb=null;$('#dlg').classList.add('hidden');if(ok&&f)f(v);return}
   if(lp){var wl=Date.now()<lp;lp=0;if(wl)return}
   var pb=e.target.closest('#phb');if(pb){var pfi=$('#pf');if(pfi)pfi.click();return}
+  var ckE=e.target.closest('[data-ck]');if(ckE){var ckI=S.cook[+ckE.dataset.ck];if(ckI){ckI.done=!ckI.done;saveSet();render()}return}
+  var coE=e.target.closest('[data-co]');if(coE){var coC=S.cook[+coE.dataset.co],coR=coC&&S.R.find(function(x){return x.id===coC.id});if(coR){S.cur=coR;S.sv=coC.sv||coR.serv;go('detail')}else toast('このレシピは見つかりません（削除された可能性があります）');return}
   var sh=e.target.closest('.sh[data-si]');if(sh){var it=S.shop[+sh.dataset.si];if(it){it.done=!it.done;saveSet();render()}return}
   var t=e.target.closest('button,[data-open]');if(!t)return;var d=t.dataset,a=d.a;if(t.closest('#mn')&&a!=='menu'&&d.ac===undefined&&d.thm===undefined)menuHide();if(d.ac!==undefined){setAcc(+d.ac);menuShow();return}if(d.thm!==undefined){setThm(+d.thm);menuShow();return}
   if(d.qm){S.qm=d.qm;render();if(S.sx){var qe=$('#q');if(qe)qe.focus()}return}
@@ -532,9 +544,13 @@ document.addEventListener('click',onClick=function(e){if(e.type==='click'&&Date.
       var r={id:x.id||uid(),name:x.name.trim(),cat:x.cat||'',serv:x.serv||1,photo:x.photo||'',ings:x.ings.filter(function(i){return i.n.trim()}),steps:x.steps.filter(function(s){return s.t.trim()}),memo:x.memo||'',fav:!!x.fav,updated:Date.now(),ord:x.id?ordOf(x):-Date.now()};
       if(!r.ings.length&&x.legacy)r.legacy=x.legacy;
       var wasNew=!x.id;persist(r);S.cur=r;S.sv=r.serv;if(wasNew)go('detail','replace');else back('detail');break;
-    case'sadd':addShop(Object.keys(S.sel),S.selSv);var nAdd=S.lastAdd;S.sel={};S.selOn=false;render();toast(nAdd?nAdd+'件の材料を'+S.selSv+'人前で買い物リストに追加しました':'追加できる材料がありません。レシピの材料を入力してください');break;
+    case'sadd':addShop(Object.keys(S.sel),S.selSv);var nAdd=S.lastAdd,nCk=addCook(Object.keys(S.sel),S.selSv);S.sel={};S.selOn=false;render();toast(nAdd?nAdd+'件の材料を'+S.selSv+'人前で買い物リストに追加し、作るものリストにも入れました':(nCk?'追加できる材料がありません。作るものリストには入れました':'追加できる材料がありません。レシピの材料を入力してください'));break;
     case'scan':S.sel={};S.selOn=false;render();break;
-    case'sadd':addShop();break;
+    case'tabshop':S.shopTab='shop';render();break;
+    case'tabcook':S.shopTab='cook';render();break;
+    case'cdone':S.cook=(S.cook||[]).filter(function(i){return!i.done});saveSet();render();break;
+    case'call':ask('作るものリストをすべて削除しますか？',function(){S.cook=[];saveSet();render()});break;
+    case'sman':addManual();break;
     case'sdone':S.shop=S.shop.filter(function(i){return!i.done});saveSet();render();break;
     case'sall':ask('買い物リストをすべて削除しますか？',function(){S.shop=[];saveSet();render()});break;
     case'sx':S.sx=true;render();var qx=$('#q');if(qx)qx.focus();break;
@@ -546,7 +562,7 @@ document.addEventListener('click',onClick=function(e){if(e.type==='click'&&Date.
     case'lout':ask('ログアウトしますか？（ログインすれば、またレシピが見られます）',function(){try{localStorage.removeItem(LS);localStorage.removeItem('recipes_v1')}catch(x){}firebase.auth().signOut().then(function(){location.reload()}).catch(function(){toast('ログアウトできませんでした')})},false,'ログアウト','やめる');break;
     case'exp':
       if(!dl){toast('この環境では書き出せません');break}
-      dl.save({filename:'recipes-backup.json',data:JSON.stringify({app:'recipes',version:2,recipes:S.R,cats:S.cats,shop:S.shop},null,2)}).catch(function(){});break;
+      dl.save({filename:'recipes-backup.json',data:JSON.stringify({app:'recipes',version:3,recipes:S.R,cats:S.cats,shop:S.shop,cook:S.cook||[]},null,2)}).catch(function(){});break;
     case'imp':$('#imp').click();break;
   }
 });
@@ -562,11 +578,14 @@ document.addEventListener('change',function(e){
     return}
   if(t.id==='imp'&&t.files[0]){
     var fr0=new FileReader();
-    fr0.onload=function(){try{
+    fr0.onload=async function(){try{
       var j=JSON.parse(fr0.result),arr=Array.isArray(j)?j:j.recipes;if(!Array.isArray(arr))throw 0;
-      arr.forEach(function(r){if(r&&r.name){r.id=r.id||uid();persist(norm(r))}});
-      if(j.cats){j.cats.forEach(function(c){if(S.cats.indexOf(c)<0)S.cats.push(c)});saveSet()}
-      render();toast('読み込みました')}catch(x){toast('読み込めないファイルです')}};
+      var bad=0;
+      for(var q=0;q<arr.length;q++){var r=arr[q];if(r&&r.name){r.id=r.id||uid();
+        if(typeof r.photo==='string'&&r.photo){if(r.photo.indexOf('data:')!==0){r.photo='';bad++}else if(r.photo.length>600000){try{r.photo=await shrinkData(r.photo)}catch(e){r.photo='';bad++}}}
+        persist(norm(r))}}
+      if(j.cats){j.cats.forEach(function(c){if(S.cats.indexOf(c)<0)S.cats.push(c)});saveSet()}if(Array.isArray(j.cook)){S.cook=S.cook||[];j.cook.forEach(function(c){if(c&&c.id&&c.name&&!S.cook.some(function(x){return x.id===c.id}))S.cook.push(c)});saveSet()}
+      render();toast(bad?'読み込みました（写真'+bad+'枚は取り込めませんでした）':'読み込みました')}catch(x){toast('読み込めないファイルです')}};
     fr0.readAsText(t.files[0]);t.value='';
   }
 });
@@ -608,7 +627,7 @@ document.addEventListener('touchend',swEnd,{passive:true});document.addEventList
 document.addEventListener('pointerup',function(e){var b=e.target.closest&&e.target.closest('.sb button');if(b){barT=Date.now();onClick({target:b,type:'x'})}});
 window.addEventListener('error',function(e){toast('エラー: '+(e.message||'不明なエラー'))});
 /* start */
-var lo=lsLoad();S.R=(lo.r||lsLegacy()).map(norm);S.cats=lo.c||[];S.shop=lo.s||[];S.order=lo.o||[];S.plan=lo.p||null;S.pdays=lo.pd||7;S.pcats=lo.pc||null;sortR();render();loadT();if(ALM.length)showAl();
+var lo=lsLoad();S.R=(lo.r||lsLegacy()).map(norm);S.cats=lo.c||[];S.shop=lo.s||[];S.cook=lo.k||[];var ml=mirrorLoad();if(ml){S.shop=Array.isArray(ml.s)?ml.s:S.shop;S.cook=Array.isArray(ml.k)?ml.k:S.cook}S.order=lo.o||[];S.plan=lo.p||null;S.pdays=lo.pd||7;S.pcats=lo.pc||null;sortR();render();loadT();if(ALM.length)showAl();
 try{history.scrollRestoration='manual'}catch(e){}
 if(location.hash){try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}
 (function(){
@@ -625,8 +644,8 @@ if(location.hash){try{history.replaceState(null,'',location.pathname+location.se
         if(first){first=false;
           if(!rs.length){var l=lsLoad(),src=(l.r&&l.r.length)?l.r:lsLegacy();
             src.forEach(function(r){r=norm(r);if(!r.id)r.id=uid();col.doc(r.id).set(r).catch(fail);rs.push(r)})}}
-        if(Date.now()<hold)return;S.R=rs;if(set&&!pend&&Date.now()>shold){S.cats=set.cats||[];S.shop=set.shop||[];S.order=set.order||[];S.plan=set.plan||null;S.pdays=set.pdays||7;S.pcats=set.pcats||null}sortR();
-        mode='cloud';
+        if(Date.now()<hold)return;S.R=rs;if(set&&!pend&&Date.now()>shold){S.cats=set.cats||[];S.shop=Array.isArray(set.shop)?set.shop:S.shop;S.cook=Array.isArray(set.cook)?set.cook:S.cook;S.order=set.order||[];S.plan=set.plan||null;S.pdays=set.pdays||7;S.pcats=set.pcats||null}sortR();
+        mirrorSave();mode='cloud';
         if(S.v==='detail'&&S.cur){S.cur=S.R.find(function(x){return x.id===S.cur.id})||null;if(!S.cur)S.v='list'}
         if(S.v!=='edit'&&!drag)render();
       },function(){mode='local';render()});
