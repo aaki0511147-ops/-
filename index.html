@@ -138,7 +138,7 @@ function nk(s){s=String(s==null?'':s).normalize('NFKC').toLowerCase().replace(/[
 var SYN={},GR=DICT.map(function(g){var a=g.split('/'),c=nk(a[0]);a.forEach(function(v){SYN[nk(v)]=c});return{v:a,k:a.map(nk),c:c}});
 function canon(n){var k=nk(n);return SYN[k]||k}
 var sgIn=null,sgT=0;
-function pastNames(){var s={},a=[];S.R.forEach(function(r){r.ings.forEach(function(i){var n=(i.n||'').trim();if(n&&!s[n]){s[n]=1;a.push(n)}})});return a}
+function pastNames(){var s={},a=[];S.R.forEach(function(r){r.ings.forEach(function(i){if(i.h)return;var n=(i.n||'').trim();if(n&&!s[n]){s[n]=1;a.push(n)}})});return a}
 function suggest(q){var t=q.trim(),k=nk(t);if(!k)return[];var ck=canon(t),past=pastNames(),out=[],seen={};function add(n){if(n&&n!==t&&!seen[n]){seen[n]=1;out.push(n)}}past.forEach(function(n){var a=nk(n),c=canon(n);if(a.indexOf(k)>=0||c.indexOf(ck)>=0)add(n)});GR.forEach(function(g){if(g.k.some(function(x){return x.indexOf(k)>=0})&&!past.some(function(n){return canon(n)===g.c}))add(g.v[0])});return out.slice(0,6)}
 function hideSg(){var e=$('#sg');if(e)e.remove()}
 function showSg(){hideSg();if(!sgIn||!document.contains(sgIn))return;var l=suggest(sgIn.value);if(!l.length)return;var row=sgIn.closest('.ir');if(!row)return;var el=document.createElement('div');el.id='sg';el.className='chips';el.innerHTML=l.map(function(n){return'<button class="chip" data-sg="'+esc(n)+'">'+esc(n)+'</button>'}).join('');row.insertAdjacentElement('afterend',el)}
@@ -166,7 +166,7 @@ function sdisp(it){return it.u==='tsp'?(it.a===''?'':spoon(it.a,'小さじ')):fm
 function parseLegacy(t){var out=[];String(t||'').split(/[\n、,，]+/).forEach(function(line){line=line.normalize('NFKC').trim();if(!line)return;var m=line.match(/^(.+?)[\s:：]*(大さじ|小さじ|カップ)\s*([\d./\s]*)$/);if(m){out.push({n:m[1].trim(),a:pa(m[3]),u:m[2]});return}m=line.match(/^(.+?)[\s:：]*([\d./]+(?:\s+[\d./]+)?)\s*([^\d\s./]*)$/);if(m){out.push({n:m[1].trim(),a:pa(m[2]),u:m[3].trim()});return}m=line.match(/^(.+?)[\s:：]+(少々|適量|適宜|お好みで)$/);if(m){out.push({n:m[1].trim(),a:'',u:m[2]});return}out.push({n:line,a:'',u:''})});return out}
 function addShop(ids,sv){var cnt=0;
   ids.forEach(function(id){var r=S.R.find(function(x){return x.id===id});if(!r)return;
-    (r.ings.length?r.ings:parseLegacy(r.legacy)).forEach(function(i){var n=(i.n||'').trim();if(!n)return;cnt++;var u=i.u||'',a=i.a;if(a!==''&&a!=null&&sv&&r.serv)a=a*sv/r.serv;
+    (r.ings.length?r.ings:parseLegacy(r.legacy)).forEach(function(i){if(i.h)return;var n=(i.n||'').trim();if(!n)return;cnt++;var u=i.u||'',a=i.a;if(a!==''&&a!=null&&sv&&r.serv)a=a*sv/r.serv;
       if(FM[u]&&a!==''){a=a*FM[u];u='tsp'}
       var it=S.shop.find(function(x){return canon(x.n)===canon(n)&&x.u===u});
       if(it){if(a!=='')it.a=it.a===''?a:it.a+a}else S.shop.push({n:n,a:a,u:u,done:false})})});S.lastAdd=cnt;
@@ -225,7 +225,7 @@ function match(r){
   if(S.fav&&!r.fav)return false;if(S.cat&&r.cat!==S.cat)return false;
   var k=S.q.trim();if(!k)return true;
   if(S.qm==='n')return nk(r.name).indexOf(nk(k))>=0;
-  var keys=r.ings.map(function(i){return[nk(i.n),canon(i.n)]}),lg=nk(r.legacy||'');
+  var keys=r.ings.filter(function(i){return!i.h}).map(function(i){return[nk(i.n),canon(i.n)]}),lg=nk(r.legacy||'');
   return k.split(/[\s、,，]+/).filter(Boolean).every(function(w){var ws=[nk(w),canon(w)];return keys.some(function(ks){return ks.some(function(x){return ws.some(function(y){return y&&x.indexOf(y)>=0})})})||(lg&&ws.some(function(y){return y&&lg.indexOf(y)>=0}))});
 }
 function shrinkData(d){return new Promise(function(ok,ng){var im=new Image();im.onload=function(){var s=Math.min(1,640/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',.72))};im.onerror=function(){ng(new Error('img'))};im.src=d})}
@@ -275,7 +275,7 @@ function rGrid(){
     '<div class="grid'+(S.cols===3?' c3':'')+'">'+L.map(function(r){return'<button class="card'+(S.sel[r.id]?' sel':'')+'" data-open="'+r.id+'"><div class="im">'+img(r)+'</div><div class="nm">'+(r.fav?'★ ':'')+esc(r.name)+'</div>'+(S.sel[r.id]?'<span class="ck">✓</span>':'')+'</button>'}).join('')+'</div>'+foot());
 }
 function shareText(r){var f=S.sv/r.serv,L=[r.name,'（'+S.sv+'人前）','','【材料】'];
-  r.ings.forEach(function(i){if(!i.n)return;var a=fmt(i.a===''?'':i.a*f,i.u||'');L.push('・'+i.n+(a?' '+a:''))});
+  r.ings.forEach(function(i){if(!i.n)return;if(i.h){L.push('◯'+i.n);return}var a=fmt(i.a===''?'':i.a*f,i.u||'');L.push('・'+i.n+(a?' '+a:''))});
   if(r.legacy)L.push(r.legacy);
   if(r.steps.length){L.push('','【作り方】');r.steps.forEach(function(x,k){L.push((k+1)+'. '+x.t)})}
   return L.join('\n')}
@@ -289,7 +289,7 @@ function rDetail(hd,ap){
   hd.innerHTML='<div class="top"><button class="btn sm" data-a="back">← 戻る</button><div class="gap"><button class="btn sm" data-a="share" aria-label="コピー" style="display:flex;align-items:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button><button class="btn sm" data-a="dfav">'+(r.fav?'★':'☆')+'</button></div></div>';
   ap.innerHTML='<div class="grab"></div>'+(r.photo?'<div class="hero"><img src="'+pu(r.photo)+'"></div>':'')+'<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:10px 0 2px"><h1 style="margin:0;min-width:0">'+esc(r.name)+'</h1>'+regDate(r)+'</div><div class="note">'+esc(r.cat)+'</div>'+
     '<label>材料</label><div class="sv"><button class="btn" data-sv="-1">－</button><b>'+S.sv+'人前</b><button class="btn" data-sv="1">＋</button></div>'+
-    r.ings.map(function(i){return'<div class="il"><span>'+esc(i.n)+'</span><b>'+esc(fmt(i.a===''?'':i.a*f,i.u||''))+'</b></div>'}).join('')+
+    r.ings.map(function(i){if(i.h)return'<div style="padding:12px 2px 4px;font-weight:500;color:var(--ac)">◯ '+esc(i.n)+'</div>';return'<div class="il"><span>'+esc(i.n)+'</span><b>'+esc(fmt(i.a===''?'':i.a*f,i.u||''))+'</b></div>'}).join('')+
     (r.legacy?'<div class="note">以前の材料メモ（編集を開くと材料欄に自動で取り込みます。内容を確認して保存してください）</div><pre>'+esc(r.legacy)+'</pre>':'')+
     '<label>作り方</label>'+r.steps.map(function(s,i){return'<div class="sp"><span class="no">'+(i+1)+'</span><div><div>'+esc(s.t)+'</div><div id="tm'+i+'">'+tmHTML(i)+'</div></div></div>'}).join('')+
     (r.memo?'<label>メモ</label><pre>'+esc(r.memo)+'</pre>':'')+
@@ -338,6 +338,7 @@ function impApply(R){var d=S.ed,a=d.ings.filter(function(i){return i.n.trim()}),
   if(R.serv&&!a.length)d.serv=R.serv;
   d.ings=a.concat(R.ings);if(!d.ings.length)d.ings.push({n:'',a:'',u:''});
   d.steps=b.concat(R.steps);if(!d.steps.length)d.steps.push({t:'',m:0})}
+function insBlk(n){return S.ichoose===n?'<div style="display:flex;gap:8px;justify-content:center;align-items:center;padding:6px 0;margin:2px 0"><button class="btn sm p" data-ic="m" data-ip="'+n+'">材料</button><button class="btn sm" data-ic="h" data-ip="'+n+'">◯ 見出し</button><button class="btn sm" data-ic="x">✕</button></div>':'<div class="insw"><button class="ins" data-ii="'+n+'">＋</button></div>'}
 function rEdit(hd,ap){
   var d=S.ed;
   hd.innerHTML='<div class="top"><h1>'+(d.id?'レシピを編集':'レシピを追加')+'</h1></div>';
@@ -346,8 +347,7 @@ function rEdit(hd,ap){
     '<label>分類</label><div class="chips" style="flex-wrap:wrap">'+allCats().map(function(c){return'<button class="chip'+(d.cat===c?' on':'')+'" data-ec="'+esc(c)+'">'+esc(c)+'</button>'}).join('')+'<button class="chip" data-ec="+">＋ 追加</button></div>'+
     '<label>何人前</label><div class="sv"><button class="btn" data-sv="-1">－</button><b>'+d.serv+'人前</b><button class="btn" data-sv="1">＋</button></div>'+
     '<label>材料（名前・分量・単位）</label>'+(d.legacy?'<div class="note">以前の材料メモ：'+esc(d.legacy)+'</div>':'')+
-    d.ings.map(function(i,n){return'<div class="insw"><button class="ins" data-ii="'+n+'">＋</button></div><div class="ir"><input class="in" autocomplete="off" placeholder="材料名" value="'+esc(i.n)+'"><input class="ia" inputmode="text" placeholder="分量 例:1/2" value="'+esc(fstr(i.a))+'"><input class="iu" list="units" placeholder="単位" value="'+esc(i.u)+'"><button class="btn sm" data-di="'+n+'">✕</button></div>'}).join('')+
-    '<button class="btn sm" data-a="ai">＋ 材料を追加</button>'+
+    d.ings.map(function(i,n){if(i.h)return insBlk(n)+'<div class="ir hd" style="align-items:center"><span style="color:var(--ac);font-weight:500">◯</span><input class="hn" autocomplete="off" placeholder="見出し 例:タレ" value="'+esc(i.n)+'" style="flex:1;border-color:var(--ac)"><button class="btn sm" data-di="'+n+'">✕</button></div>';return insBlk(n)+'<div class="ir"><input class="in" autocomplete="off" placeholder="材料名" value="'+esc(i.n)+'"><input class="ia" inputmode="text" placeholder="分量 例:1/2" value="'+esc(fstr(i.a))+'"><input class="iu" list="units" placeholder="単位" value="'+esc(i.u)+'"><button class="btn sm" data-di="'+n+'">✕</button></div>'}).join('')+insBlk(d.ings.length)+
     '<label>作り方（時間が必要な手順は「分」を入力）</label>'+
     d.steps.map(function(s,n){return'<div class="insw"><button class="ins" data-is="'+n+'">＋</button></div><div class="sr"><textarea class="st" placeholder="手順'+(n+1)+'">'+esc(s.t)+'</textarea><input class="sm" inputmode="numeric" placeholder="分" value="'+(s.m||'')+'"><button class="btn sm" data-ds="'+n+'">✕</button></div>'}).join('')+
     '<button class="btn sm" data-a="as">＋ 手順を追加</button>'+
@@ -369,12 +369,12 @@ function rShop(hd,ap){
 }
 function collect(){
   var d=S.ed;if(!d||!$('#en'))return;d.name=$('#en').value;d.memo=$('#em').value;
-  d.ings=[].map.call(document.querySelectorAll('.ir'),function(r){return{n:r.querySelector('.in').value,a:pa(r.querySelector('.ia').value),u:r.querySelector('.iu').value.trim()}});
+  d.ings=[].map.call(document.querySelectorAll('.ir'),function(r){if(r.classList.contains('hd'))return{n:r.querySelector('.hn').value.replace(/^[◯〇○\s]+/,''),a:'',u:'',h:true};return{n:r.querySelector('.in').value,a:pa(r.querySelector('.ia').value),u:r.querySelector('.iu').value.trim()}});
   d.steps=[].map.call(document.querySelectorAll('.sr'),function(r){return{t:r.querySelector('.st').value,m:parseInt(r.querySelector('.sm').value)||0}});
 }
 function shrink(f){return new Promise(function(ok,ng){var im=new Image(),u=URL.createObjectURL(f);im.onload=function(){var s=Math.min(1,640/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(function(b){b?ok(b):ng()},'image/jpeg',.72)};im.onerror=ng;im.src=u})}
-var LOGD={'4.6.1':'2026/12/13','4.0.0':'2026/11/15','4.1.0':'2026/11/15','4.2.0':'2026/11/15','4.3.0':'2026/11/15','4.3.1':'2026/11/22','4.4.0':'2026/11/28','4.5.0':'2026/12/13','4.6.0':'2026/12/13'};
-var VER='4.6.1',LOG=[['4.6.1',['すでに登録されているレシピを編集しても、一覧の一番上に移らず、元の場所に残るように変更']],['4.6.0',['更新履歴の各バージョンの横に更新日を表示','買い物リストと作るものリストの中身が、更新や読み込みの失敗で消えないよう、保存を強化']],['4.5.0',['買い物リストの画面に「作るもの」リストを追加（買い物リストへ追加したレシピが、作るものリストにも入る。買い物リストを消しても残り、作り終わったら自分でチェックする。バックアップにも含める）']],['4.4.0',['バックアップの形をArtifact版と公開版で共通にした（写真もファイルに含めて書き出し、どちらで作ったバックアップでも読み込める）']],['4.3.1',['買い物リストに「レシピを選んで追加」できなくなっていた不具合を修正（自分で入力する項目の追加機能と処理が重なっていた）','更新日の表示が実際の日付とずれていたのを修正']],['4.3.0',['詳細画面の料理名の右端に、レシピの登録日を表示','メニューのバージョン情報と更新履歴の画面に、更新日を表示','詳細画面のコピーボタンを、文字から四角が2つ重なったアイコンに変更']],['4.2.0',['買い物リストの一番上に入力欄を追加し、レシピにない買いたいものを自分で書き足せるようにした']],['4.1.0',['メニューにログアウトのボタンを追加（ログイン中のみ表示）']],['4.0.0',['公開版：Googleログインでの同期に対応（スマホとパソコンで同じレシピが見られる）。写真はレシピと一緒にクラウドへ保存。ログインせずに使うと、その端末だけに保存']],['3.8.0',['検索窓を1段目（☰と🛒の間）に移し、料理名／食材の切り替えボタンを検索窓の中に入れて、レシピ一覧の写真が見えるところを広くした']],['3.7.3',['一覧画面の検索を、虫眼鏡のアイコンから、元の横長の検索窓（料理名／食材の切り替えつき）に戻した']],['3.7.2',['手帳風デザインの詳細画面で、材料の点線が材料名の下に出ていたのを修正（材料名と分量の間をつなぐ点線に戻した）']],['3.7.1',['手帳風デザインの一覧で、2列のとき写真が画面からはみ出す不具合と、3列のときレシピ名が見切れる不具合を修正（レシピ名は2行まで表示）']],['3.7.0',['アクセントカラーをパステルカラーの7色に変更','メニューに「デザイン」を追加。「手帳風」を選ぶと、一覧の写真がチェキ風（テープ・画鋲留め）、文字が手書き風、背景が方眼紙になる（標準に戻すこともできる。選んだデザインは端末に記憶）']],['3.6.0',['メニューに「アクセントカラー」を追加。ボタンや選択中の色を、くすんだ7色から選んで変えられる（選んだ色は端末に記憶）']],['3.5.3',['2列と3列の切り替えをアニメーションで滑らかに表示（各レシピが元の位置から新しい位置へ動く）。切り替え前に画面の中央にあったレシピが、切り替え後も画面の中央付近に残るように調整']],['3.5.2',['共有ボタンを「コピー」ボタンに変更（LINEを直接開けないため）。押すと料理名・分量・手順がコピーされ、LINEやメモに貼り付けられる']],['3.5.1',['詳細画面の共有ボタンを「LINE」ボタンに変更。押すとLINEが開き、送る相手を選んで送れる（開けない場合はコピー）']],['3.5.0',['詳細画面のお気に入り（☆）の横に共有ボタンを追加。料理名・分量・作り方をテキストにして、LINEやメモなどに共有できる（共有画面が開けない環境ではコピーして貼り付け）']],['3.4.0',['検索を虫眼鏡ボタンに変更。タップすると横に広がり、料理名／食材の切り替えボタンを表示','上部の段を整理して、レシピ一覧を広く表示','レシピ一覧で2本の指を広げる／狭めると、横2列と横3列を切り替えられるように（選んだ列数は端末に記憶）']],['3.3.1',['詳細画面のお気に入りボタンを「☆／★」だけの表示に変更','一覧画面の上部にあった「マイレシピ」の文字を削除して、表示を広くした','写真が縦長・横長だと余白ができていた不具合を修正（写真の中心を基準に、枠いっぱいにトリミング）']],['3.3.0',['左上にメニュー（☰）を追加し、バックアップの書き出し・読み込み、バージョン情報、レシピの並べ替えをまとめた','「YouTubeの概要欄から取り込む」を「レシピの読み取り」に名称変更','レシピの登録画面で「写真を選ぶ」ボタンをなくし、写真の部分をタップして選ぶように変更','レシピの詳細画面で「編集」と「削除」の位置を左右入れ替え','「レシピの読み取り」ボタンが「バックアップを読み込む」と干渉し、読み込めなくなる不具合を修正']],['3.2.0',['レシピの追加・編集画面に「YouTubeの概要欄から取り込む」を追加。貼り付けた文章から材料・分量・人数・作り方（時間つき）を読み取り、確認して保存できる']],['3.1.0',['献立の買い物リストで、「○回分」の表示をやめ、食材ごとに必要な分量を合計して表示するように改善（大さじ・小さじは換算して合算）']],['3.0.0',['大型アップデート：レシピから、指定した日数分の献立を自動で作る機能を追加（前日までに使った食材をできるだけ翌日以降も使い回します）','各日の「再抽選」で、前後の日と共通の食材が多いレシピから差し替えられます','手元の食材から作れるレシピを探す機能を追加（完全一致／あと何品で作れるかの部分一致。調味料は自動で除外）','献立から買い物リストを作成（食材ごとの使用回数つき。タップで「家にある・買った」の印）','画面の移動を整理し、「戻る」で元いた画面に戻るように改善']],['2.8.0',['タイマーが、一覧など他の画面に移っても動き続けるように修正（画面下に動作中のタイマーを表示し、タップでそのレシピを開けます）','タイマーが0秒になったとき、画面上部の通知バナー・音・バイブでお知らせ（対応している環境ではシステム通知も表示）','タイマーの状態を端末に保存し、アプリを開き直しても引き継ぐように改善','タイマー動作中は画面が自動で消えないように対応']],['2.7.3',['一覧に戻るときにスクロール位置が戻らないバグを修正（ブラウザの自動スクロール復元と競合していた問題）']],['2.7.2',['詳細画面から一覧に戻ったとき、開く前のスクロール位置に戻るように修正']],['2.7.1',['並べ替え画面でスクロールできないバグを修正（カードを長押ししてからドラッグする操作に変更）','買い物リストの「すべて削除」の不具合が解消したことを確認（調査中の表示を削除）']],
+var LOGD={'4.8.2':'2026/12/15','4.8.1':'2026/12/15','4.8.0':'2026/12/15','4.7.0':'2026/12/13','4.6.1':'2026/12/13','4.0.0':'2026/11/15','4.1.0':'2026/11/15','4.2.0':'2026/11/15','4.3.0':'2026/11/15','4.3.1':'2026/11/22','4.4.0':'2026/11/28','4.5.0':'2026/12/13','4.6.0':'2026/12/13'};
+var VER='4.8.2',LOG=[['4.8.2',['「＋」を押したときの「材料／見出し」ボタンの上に、点線が重なって見える表示を修正']],['4.8.1',['プラスボタンを押すとエラーになり、画面が壊れる不具合を修正（3.16.0〜の材料欄の変更が原因）']],['4.8.0',['材料欄の一番下のボタンをなくし、「＋」を押すと「材料」か「見出し」を選んで追加できるように変更（一番下にも「＋」を配置）']],['4.7.0',['材料の登録画面に「見出しを追加」を追加（◯タレ・◯下味など）。詳細画面とコピーの文面には表示し、買い物リスト・材料検索・献立の買い物には入れない']],['4.6.1',['すでに登録されているレシピを編集しても、一覧の一番上に移らず、元の場所に残るように変更']],['4.6.0',['更新履歴の各バージョンの横に更新日を表示','買い物リストと作るものリストの中身が、更新や読み込みの失敗で消えないよう、保存を強化']],['4.5.0',['買い物リストの画面に「作るもの」リストを追加（買い物リストへ追加したレシピが、作るものリストにも入る。買い物リストを消しても残り、作り終わったら自分でチェックする。バックアップにも含める）']],['4.4.0',['バックアップの形をArtifact版と公開版で共通にした（写真もファイルに含めて書き出し、どちらで作ったバックアップでも読み込める）']],['4.3.1',['買い物リストに「レシピを選んで追加」できなくなっていた不具合を修正（自分で入力する項目の追加機能と処理が重なっていた）','更新日の表示が実際の日付とずれていたのを修正']],['4.3.0',['詳細画面の料理名の右端に、レシピの登録日を表示','メニューのバージョン情報と更新履歴の画面に、更新日を表示','詳細画面のコピーボタンを、文字から四角が2つ重なったアイコンに変更']],['4.2.0',['買い物リストの一番上に入力欄を追加し、レシピにない買いたいものを自分で書き足せるようにした']],['4.1.0',['メニューにログアウトのボタンを追加（ログイン中のみ表示）']],['4.0.0',['公開版：Googleログインでの同期に対応（スマホとパソコンで同じレシピが見られる）。写真はレシピと一緒にクラウドへ保存。ログインせずに使うと、その端末だけに保存']],['3.8.0',['検索窓を1段目（☰と🛒の間）に移し、料理名／食材の切り替えボタンを検索窓の中に入れて、レシピ一覧の写真が見えるところを広くした']],['3.7.3',['一覧画面の検索を、虫眼鏡のアイコンから、元の横長の検索窓（料理名／食材の切り替えつき）に戻した']],['3.7.2',['手帳風デザインの詳細画面で、材料の点線が材料名の下に出ていたのを修正（材料名と分量の間をつなぐ点線に戻した）']],['3.7.1',['手帳風デザインの一覧で、2列のとき写真が画面からはみ出す不具合と、3列のときレシピ名が見切れる不具合を修正（レシピ名は2行まで表示）']],['3.7.0',['アクセントカラーをパステルカラーの7色に変更','メニューに「デザイン」を追加。「手帳風」を選ぶと、一覧の写真がチェキ風（テープ・画鋲留め）、文字が手書き風、背景が方眼紙になる（標準に戻すこともできる。選んだデザインは端末に記憶）']],['3.6.0',['メニューに「アクセントカラー」を追加。ボタンや選択中の色を、くすんだ7色から選んで変えられる（選んだ色は端末に記憶）']],['3.5.3',['2列と3列の切り替えをアニメーションで滑らかに表示（各レシピが元の位置から新しい位置へ動く）。切り替え前に画面の中央にあったレシピが、切り替え後も画面の中央付近に残るように調整']],['3.5.2',['共有ボタンを「コピー」ボタンに変更（LINEを直接開けないため）。押すと料理名・分量・手順がコピーされ、LINEやメモに貼り付けられる']],['3.5.1',['詳細画面の共有ボタンを「LINE」ボタンに変更。押すとLINEが開き、送る相手を選んで送れる（開けない場合はコピー）']],['3.5.0',['詳細画面のお気に入り（☆）の横に共有ボタンを追加。料理名・分量・作り方をテキストにして、LINEやメモなどに共有できる（共有画面が開けない環境ではコピーして貼り付け）']],['3.4.0',['検索を虫眼鏡ボタンに変更。タップすると横に広がり、料理名／食材の切り替えボタンを表示','上部の段を整理して、レシピ一覧を広く表示','レシピ一覧で2本の指を広げる／狭めると、横2列と横3列を切り替えられるように（選んだ列数は端末に記憶）']],['3.3.1',['詳細画面のお気に入りボタンを「☆／★」だけの表示に変更','一覧画面の上部にあった「マイレシピ」の文字を削除して、表示を広くした','写真が縦長・横長だと余白ができていた不具合を修正（写真の中心を基準に、枠いっぱいにトリミング）']],['3.3.0',['左上にメニュー（☰）を追加し、バックアップの書き出し・読み込み、バージョン情報、レシピの並べ替えをまとめた','「YouTubeの概要欄から取り込む」を「レシピの読み取り」に名称変更','レシピの登録画面で「写真を選ぶ」ボタンをなくし、写真の部分をタップして選ぶように変更','レシピの詳細画面で「編集」と「削除」の位置を左右入れ替え','「レシピの読み取り」ボタンが「バックアップを読み込む」と干渉し、読み込めなくなる不具合を修正']],['3.2.0',['レシピの追加・編集画面に「YouTubeの概要欄から取り込む」を追加。貼り付けた文章から材料・分量・人数・作り方（時間つき）を読み取り、確認して保存できる']],['3.1.0',['献立の買い物リストで、「○回分」の表示をやめ、食材ごとに必要な分量を合計して表示するように改善（大さじ・小さじは換算して合算）']],['3.0.0',['大型アップデート：レシピから、指定した日数分の献立を自動で作る機能を追加（前日までに使った食材をできるだけ翌日以降も使い回します）','各日の「再抽選」で、前後の日と共通の食材が多いレシピから差し替えられます','手元の食材から作れるレシピを探す機能を追加（完全一致／あと何品で作れるかの部分一致。調味料は自動で除外）','献立から買い物リストを作成（食材ごとの使用回数つき。タップで「家にある・買った」の印）','画面の移動を整理し、「戻る」で元いた画面に戻るように改善']],['2.8.0',['タイマーが、一覧など他の画面に移っても動き続けるように修正（画面下に動作中のタイマーを表示し、タップでそのレシピを開けます）','タイマーが0秒になったとき、画面上部の通知バナー・音・バイブでお知らせ（対応している環境ではシステム通知も表示）','タイマーの状態を端末に保存し、アプリを開き直しても引き継ぐように改善','タイマー動作中は画面が自動で消えないように対応']],['2.7.3',['一覧に戻るときにスクロール位置が戻らないバグを修正（ブラウザの自動スクロール復元と競合していた問題）']],['2.7.2',['詳細画面から一覧に戻ったとき、開く前のスクロール位置に戻るように修正']],['2.7.1',['並べ替え画面でスクロールできないバグを修正（カードを長押ししてからドラッグする操作に変更）','買い物リストの「すべて削除」の不具合が解消したことを確認（調査中の表示を削除）']],
 ['2.7.0',['更新履歴の画面を追加（一覧の一番下のバージョン表示から開けます）']],
 ['2.6.0',['Androidの「戻る」スワイプ（システムの戻る操作）で一つ前の画面に戻れるように対応']],
 ['2.5.0',['レシピ編集で、材料・手順の途中に「＋」で挿入できるように対応']],
@@ -402,7 +402,7 @@ function back(t){var top=S.stk.length?S.stk.pop():null;if(t==='list'&&top)t=top;
 var SEASL=['塩','砂糖','しょうゆ','みそ','酢','みりん','酒','サラダ油','油','ごま油','オリーブオイル','こしょう','カレー粉','カレールウ','片栗粉','小麦粉','パン粉','ケチャップ','マヨネーズ','コンソメ','だし','鶏ガラスープの素','はちみつ','わさび','からし','水','ソース','ポン酢','めんつゆ','ラー油','豆板醤'],SEAS={},UNSEAS=['少々','適量','適宜','お好みで'];
 SEASL.forEach(function(n){SEAS[canon(n)]=1});
 function recOf(id){return S.R.find(function(x){return x.id===id})}
-function rIngs(r){var a=(r.ings&&r.ings.length)?r.ings:parseLegacy(r.legacy);return a.map(function(i){var n=(i.n||'').trim(),c=canon(n);return{n:n,c:c,s:!!SEAS[c]||UNSEAS.indexOf(i.u)>=0}}).filter(function(i){return i.n})}
+function rIngs(r){var a=(r.ings&&r.ings.length)?r.ings:parseLegacy(r.legacy);return a.filter(function(i){return!i.h}).map(function(i){var n=(i.n||'').trim(),c=canon(n);return{n:n,c:c,s:!!SEAS[c]||UNSEAS.indexOf(i.u)>=0}}).filter(function(i){return i.n})}
 function mainSet(r){var m={},l=[];rIngs(r).forEach(function(i){if(!i.s&&!m[i.c]){m[i.c]=i.n;l.push(i.c)}});return{map:m,list:l}}
 function pcEff(){return S.pcats||(S.R.some(function(r){return r.cat==='主菜'})?['主菜']:[])}
 function pool(){var pc=pcEff();return S.R.filter(function(r){return(!pc.length||pc.indexOf(r.cat)>=0)&&mainSet(r).list.length})}
@@ -431,7 +431,7 @@ function openCand(i){S.ci=i;S.cl=candFor(i);var el=$('#cand');el.classList.remov
   el.innerHTML='<div class="cbox"><h1 style="font-size:18px;margin:0 0 4px">'+(i+1)+'日目の再抽選</h1><div class="note">前後の日と共通の食材が多い順です。選ぶと差し替わります。</div>'+(S.cl.length?S.cl.map(function(c){return'<button class="pr" data-cd="'+c.r.id+'"><span class="th">'+img(c.r)+'</span><span><b>'+esc(c.r.name)+'</b><br><small>'+(c.sc?'共通：'+esc(c.sh.join('、'))+'（'+c.sc+'）':'共通の食材なし')+(c.u.length?'　※'+c.u.join('・')+'日目にも登場':'')+'</small></span></button>'}).join(''):'<div class="empty">ほかの候補がありません</div>')+'<div class="row"><button class="btn p" data-a="crand">おまかせで選ぶ</button><button class="btn" data-a="cclose">閉じる</button></div></div>'}
 function closeCand(){var el=$('#cand');el.classList.add('hidden');el.innerHTML=''}
 function pickCand(id){S.plan.days[S.ci].id=id;saveSet();closeCand();render()}
-function planShop(){var m={},o=[];S.plan.days.forEach(function(x,i){var r=recOf(x.id);if(!r)return;(r.ings&&r.ings.length?r.ings:parseLegacy(r.legacy)).forEach(function(g){var n=(g.n||'').trim();if(!n)return;var c=canon(n);if(SEAS[c]||UNSEAS.indexOf(g.u)>=0)return;if(!m[c]){m[c]={c:c,n:n,d:[],q:{},nq:false};o.push(m[c])}var it=m[c];if(it.d.indexOf(i+1)<0)it.d.push(i+1);var u=g.u||'',a=g.a;if(a===''||a==null||isNaN(a)){it.nq=true;return}if(FM[u]){a=a*FM[u];u='tsp'}it.q[u]=(it.q[u]||0)+a})});return o}
+function planShop(){var m={},o=[];S.plan.days.forEach(function(x,i){var r=recOf(x.id);if(!r)return;(r.ings&&r.ings.length?r.ings:parseLegacy(r.legacy)).forEach(function(g){if(g.h)return;var n=(g.n||'').trim();if(!n)return;var c=canon(n);if(SEAS[c]||UNSEAS.indexOf(g.u)>=0)return;if(!m[c]){m[c]={c:c,n:n,d:[],q:{},nq:false};o.push(m[c])}var it=m[c];if(it.d.indexOf(i+1)<0)it.d.push(i+1);var u=g.u||'',a=g.a;if(a===''||a==null||isNaN(a)){it.nq=true;return}if(FM[u]){a=a*FM[u];u='tsp'}it.q[u]=(it.q[u]||0)+a})});return o}
 function planAmt(it){var k=Object.keys(it.q);if(!k.length)return'適量';return k.map(function(u){return sdisp({a:it.q[u],u:u})}).join(' + ')+(it.nq?' ほか':'')}
 function addF(n){n=String(n||'').trim();if(n&&!S.fsel.some(function(x){return canon(x)===canon(n)}))S.fsel.push(n)}
 function addFs(){var e=$('#fi');if(e)e.value.split(/[\s、,，]+/).forEach(addF)}
@@ -475,7 +475,7 @@ function rPlan(hd,ap){
 }
 document.addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target.id==='fi'){e.preventDefault();addFs();render()}});
 var YS={};
-function go(v,how){if(S.v!==v){YS[S.v]=scrollY;if(how!=='replace')S.stk.push(S.v)}S.v=v;render();scrollTo(0,0);try{if(how==='replace')location.replace('#'+v);else if(location.hash!=='#'+v)location.hash=v}catch(e){}}
+function go(v,how){S.ichoose=null;if(S.v!==v){YS[S.v]=scrollY;if(how!=='replace')S.stk.push(S.v)}S.v=v;render();scrollTo(0,0);try{if(how==='replace')location.replace('#'+v);else if(location.hash!=='#'+v)location.hash=v}catch(e){}}
 window.addEventListener('hashchange',function(){var h=location.hash.slice(1),v=(['detail','edit','shop','log','plan'].indexOf(h)>=0)?h:'list';if(v===S.v)return;if(v==='detail'&&!S.cur)v='list';if(v==='edit'&&!S.ed)v='list';if(S.stk.length)S.stk.pop();S.v=v;render();scrollTo(0,YS[v]||0)});
 /* events */
 var onClick,barT=0;
@@ -507,7 +507,8 @@ document.addEventListener('click',onClick=function(e){if(e.type==='click'&&Date.
   if(d.sv2){S.selSv=Math.max(1,S.selSv+parseInt(d.sv2));render();return}
   if(d.sv){var n=parseInt(d.sv);if(S.v==='edit'){collect();S.ed.serv=Math.max(1,S.ed.serv+n)}else S.sv=Math.max(1,S.sv+n);render();return}
   if(d.ta){tmAct(d.ta,+d.ti);return}
-  if(d.ii!==undefined){collect();S.ed.ings.splice(+d.ii,0,{n:'',a:'',u:''});render();var rw=document.querySelectorAll('.ir')[+d.ii];if(rw)rw.querySelector('.in').focus();return}
+  if(d.ii!==undefined){collect();S.ichoose=+d.ii;render();return}
+  if(d.ic){collect();S.ichoose=null;if(d.ic==='x'){render();return}var ip=+d.ip,hh=d.ic==='h';S.ed.ings.splice(ip,0,hh?{n:'',a:'',u:'',h:true}:{n:'',a:'',u:''});render();var rw2=document.querySelectorAll('.ir')[ip];if(rw2){var ff=rw2.querySelector(hh?'.hn':'.in');if(ff)ff.focus()}return}
   if(d.is!==undefined){collect();S.ed.steps.splice(+d.is,0,{t:'',m:0});render();var sr=document.querySelectorAll('.sr')[+d.is];if(sr)sr.querySelector('.st').focus();return}
   if(d.sg!==undefined){if(sgIn&&document.contains(sgIn)){sgIn.value=d.sg;var ia=sgIn.closest('.ir').querySelector('.ia');hideSg();ia.focus()}return}
   if(d.ec){collect();if(d.ec==='+'){ask('追加する分類名を入力してください',function(v2){var c=(v2||'').trim();if(!c)return;if(allCats().indexOf(c)<0){S.cats.push(c);saveSet()}S.ed.cat=c;render()},true,'追加','キャンセル');return}S.ed.cat=S.ed.cat===d.ec?'':d.ec;render();return}
@@ -535,6 +536,7 @@ document.addEventListener('click',onClick=function(e){if(e.type==='click'&&Date.
     case'impgo':var R=impParse($('#itx').value);if(!R.ings.length&&!R.steps.length){toast('材料を読み取れませんでした。「材料」の見出しごと貼り付けてください');break}collect();impApply(R);S.imp=false;render();toast('材料'+R.ings.length+'件・手順'+R.steps.length+'件を取り込みました。内容を確認してください');break;
     case'dfav':S.cur.fav=!S.cur.fav;persist(S.cur);render();break;
     case'del':ask('このレシピを削除しますか？',function(){removeR(S.cur.id);S.cur=null;back('list');toast('削除しました')});break;
+    case'ah':collect();S.ed.ings.push({n:'',a:'',u:'',h:true});render();var lh=document.querySelectorAll('.ir');if(lh.length)lh[lh.length-1].querySelector('.hn').focus();break;
     case'ai':collect();S.ed.ings.push({n:'',a:'',u:''});render();var lr=document.querySelectorAll('.ir');if(lr.length)lr[lr.length-1].querySelector('.in').focus();break;
     case'as':collect();S.ed.steps.push({t:'',m:0});render();var ls=document.querySelectorAll('.sr');if(ls.length)ls[ls.length-1].querySelector('.st').focus();break;
     case'pdel':collect();S.ed.photo='';render();break;
